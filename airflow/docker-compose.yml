@@ -1,4 +1,5 @@
-﻿services:
+﻿
+services:
   airflow:
     build: .
     command: standalone
@@ -8,6 +9,24 @@
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
       AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags/current
     volumes:
-      - ./dags:/opt/airflow/dags
+      - dags-data:/opt/airflow/dags
       - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - git-sync
+
+  git-sync:
+    image: registry.k8s.io/git-sync/git-sync:v4.2.3
+    user: "0:0"
+    command:
+      - --repo=https://github.com/adjafatou/deployments
+      - --ref=main
+      - --root=/git
+      - --link=current
+      - --period=30s
+    volumes:
+      - dags-data:/git
+
+volumes:
+  dags-data:
